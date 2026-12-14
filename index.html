@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hirvijahti – Riihioja 5 km</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="map" aria-label="Metsästyskartta"></canvas>
+
+      <section id="hud" class="panel">
+        <div class="eyebrow">Hirvijahti</div>
+        <h1 id="map-name">Ladataan…</h1>
+        <div id="map-source" class="muted"></div>
+        <div class="readout">
+          <div><span class="label">Koordinaatti</span><span id="coords">—</span></div>
+          <div><span class="label">Maasto</span><span id="terrain">—</span></div>
+          <div><span class="label">Korkeus</span><span id="elevation">—</span></div>
+          <div><span class="label">Mittakaava</span><span id="zoom">—</span></div>
+        </div>
+        <div id="save-status" class="save-status">Tallennus…</div>
+      </section>
+
+      <nav id="controls" class="panel" aria-label="Kartan hallinta">
+        <div class="time-row">
+          <span id="clock">07:00</span>
+          <button type="button" data-speed="0" class="speed" title="Pysäytä aika">Tauko</button>
+          <button type="button" data-speed="1" class="speed" title="Reaaliaika">1×</button>
+          <button type="button" data-speed="10" class="speed" title="10-kertainen aika">10×</button>
+          <button type="button" data-speed="60" class="speed active" title="60-kertainen aika">60×</button>
+        </div>
+        <div class="tool-row">
+          <button type="button" data-action="fit" title="Sovita koko kartta (0)">Koko kartta</button>
+          <button type="button" data-action="zoom-in" title="Lähennä (+)">+</button>
+          <button type="button" data-action="zoom-out" title="Loitonna (−)">−</button>
+          <button type="button" data-action="grid" class="toggle active" title="Kilometriruudukko (G)">Ruudukko</button>
+          <button type="button" data-action="labels" class="toggle active" title="Paikannimet (L)">Nimet</button>
+          <button type="button" data-action="moose" class="toggle active" title="Näytä hirvet">Hirvet</button>
+          <button type="button" data-action="tracks" class="toggle active" title="Näytä jäljet">Jäljet</button>
+          <button type="button" data-action="end-day" id="end-day-btn" title="Päätä päivä ja näytä yhteenveto">Päätä päivä</button>
+          <button type="button" data-action="reset-day" title="Aloita päivä alusta">↺</button>
+        </div>
+      </nav>
+
+      <section id="moose-panel" class="panel" aria-label="Hirvilauma">
+        <div class="eyebrow">Hirvilauma</div>
+        <div id="moose-summary" class="moose-summary">—</div>
+        <button type="button" data-action="center-moose" class="moose-center">Keskitä hirviin</button>
+      </section>
+
+      <section id="dog-panel" class="panel" aria-label="Hirvikoira">
+        <div class="dog-head">
+          <div class="eyebrow">Hirvikoira · Rekku</div>
+          <span id="dog-status" class="muted">Ei passimiestä</span>
+        </div>
+        <div class="dog-actions">
+          <button type="button" id="dog-release" disabled>Päästä koira</button>
+          <button type="button" id="dog-recall" disabled>Kutsu koira</button>
+        </div>
+      </section>
+
+      <section id="pass-panel" class="panel" aria-label="Passimiehet">
+        <div class="pass-head">
+          <div class="eyebrow">Passimiehet</div>
+          <span id="pass-count" class="muted">0 / 5</span>
+        </div>
+        <button type="button" data-pass-action="place" id="pass-place">Sijoita passimies</button>
+        <div id="pass-feedback" class="pass-feedback hidden" aria-hidden="true"></div>
+        <div id="pass-list" class="pass-list"></div>
+        <div id="pass-detail" class="pass-detail" hidden></div>
+      </section>
+
+      <section id="driver-panel" class="panel" aria-label="Ajomiehet">
+        <div class="driver-head">
+          <div class="eyebrow">Ajomiehet</div>
+          <span id="driver-status" class="muted">Ei reittiä</span>
+        </div>
+        <div class="driver-actions">
+          <button type="button" data-driver-action="draw" id="driver-draw">Piirrä ajolinja</button>
+          <button type="button" data-driver-action="move" id="driver-move" disabled>Siirrä ajolinjaa</button>
+          <button type="button" data-driver-action="toggle" id="driver-toggle" disabled>Aloita ajo</button>
+          <button type="button" data-driver-action="clear" id="driver-clear" disabled>Tyhjennä</button>
+        </div>
+        <div class="driver-spacing">
+          <label for="driver-spacing">Ajomiesten väli</label>
+          <input type="range" id="driver-spacing" min="20" max="120" step="5" value="60" />
+          <output id="driver-spacing-value" for="driver-spacing">60 m</output>
+        </div>
+        <div id="driver-feedback" class="driver-feedback" hidden></div>
+        <div id="driver-help" class="driver-help muted">Klikkaa reitin alku- ja loppupiste.</div>
+      </section>
+
+      <section id="legend" class="panel" aria-label="Maastoluokat"></section>
+
+      <section id="radio-panel" class="panel" aria-label="Radioliikenne" hidden>
+        <div class="eyebrow">Radioliikenne</div>
+        <div id="radio-log" class="radio-log"></div>
+      </section>
+
+      <div id="help">Vedä · rulla zoomaa · 0 sovita · G/L</div>
+
+      <div id="encounter" class="encounter" hidden>
+        <div class="encounter-card" role="dialog" aria-modal="true" aria-labelledby="encounter-title">
+          <div class="encounter-head">
+            <div>
+              <div class="eyebrow">Ampumatilanne</div>
+              <h2 id="encounter-title">—</h2>
+            </div>
+            <div id="encounter-state" class="encounter-state">—</div>
+          </div>
+          <div id="encounter-info" class="encounter-info"></div>
+          <div id="encounter-safety" class="encounter-safety"></div>
+          <div id="encounter-calf" class="encounter-calf" hidden></div>
+          <div id="encounter-odds" class="encounter-odds"></div>
+          <div id="encounter-result" class="encounter-result" hidden></div>
+          <div class="encounter-actions">
+            <button type="button" data-encounter-action="observe" id="encounter-observe">Tarkkaile 5 s</button>
+            <button type="button" data-encounter-action="shoot" id="encounter-shoot">Ammu</button>
+            <button type="button" data-encounter-action="pass" id="encounter-pass">Päästä</button>
+            <button type="button" data-encounter-action="continue" id="encounter-continue" hidden>Jatka</button>
+          </div>
+          <div id="encounter-feedback" class="encounter-feedback" hidden></div>
+        </div>
+      </div>
+
+      <div id="summary" class="summary" hidden>
+        <div class="summary-card" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+          <div class="summary-head">
+            <div>
+              <div class="eyebrow">Metsästyspäivä</div>
+              <h2 id="summary-title">Päivän yhteenveto</h2>
+            </div>
+            <div id="summary-time" class="summary-time">—</div>
+          </div>
+          <div id="summary-subtitle" class="muted"></div>
+          <div id="summary-quota" class="summary-quota"></div>
+          <div class="summary-grid">
+            <section>
+              <h3>Saalis</h3>
+              <div id="summary-harvest" class="summary-list"></div>
+            </section>
+            <section>
+              <h3>Laukaukset</h3>
+              <div id="summary-shots" class="summary-list"></div>
+            </section>
+            <section>
+              <h3>Etiikka</h3>
+              <div id="summary-ethics" class="summary-list"></div>
+            </section>
+            <section>
+              <h3>Huomiot</h3>
+              <div id="summary-notes" class="summary-list"></div>
+            </section>
+          </div>
+          <div id="summary-score" class="summary-score"></div>
+          <div class="summary-actions">
+            <button type="button" data-summary-action="new-day">Uusi päivä</button>
+            <button type="button" data-summary-action="close">Sulje</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="loading" class="overlay">
+        <div class="loading-card">
+          <div class="spinner" aria-hidden="true"></div>
+          <div>Ladataan karttaa…</div>
+        </div>
+      </div>
+
+      <div id="error" class="overlay" hidden>
+        <div class="loading-card error-card">
+          <strong>Kartan lataus epäonnistui.</strong>
+          <p id="error-text"></p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

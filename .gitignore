@@ -1,0 +1,14 @@
+node_modules
+dist
+.vite-cache
+
+# Paikalliset lähdeaineistot ja generoidut tiedostot
+maastotietokanta_kaikki.gpkg
+Maanmittauslaitos_Tiedostopalvelu_*.zip
+preview/
+tools/__pycache__/
+*.pyc
+
+# Paikalliset työtilan asetukset
+.claude/.cc-writes/
+.claude/settings.local.json
